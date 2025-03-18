@@ -39,3 +39,4 @@ logs/
 docker-compose.override.yml
 docker-compose.yml
 docker-volumes/
+.qodo

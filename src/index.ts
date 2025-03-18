@@ -1,27 +1,18 @@
-import { z } from "zod";
 import { ChatGroq } from "@langchain/groq";
-import { SqlDatabase } from "langchain/sql_db";
-import { DataSource } from "typeorm";
-import { pull } from "langchain/hub";
-import { ChatPromptTemplate, PromptTemplate } from "@langchain/core/prompts";
-import { InputStateAnnotation } from "States.js";
 import { fileURLToPath } from "url";
 import { config } from "dotenv";
 import path from "path";
-import fs from "fs";
-import { JSONLoader } from "langchain/document_loaders/fs/json";
-import { Document } from "@langchain/core/documents";
+import fs, { readFileSync } from "fs";
 import { ChatMistralAI } from "@langchain/mistralai";
-
+import express, { Request, Response } from "express";
 import { retrievel } from "./RetrieveFromJson.js";
+import { queryCreator } from "./QueryCreator.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 config({ path: path.join(__dirname, "../.env") });
-
-const loader = new JSONLoader(
-  path.join(__dirname, "../data/expedientesShort2.json")
-);
+const app = express();
+const PORT = process.env.PORT || 3000;
 
 const db_description = fs.readFileSync(
   path.join(__dirname, "../esquemas.sql"),
@@ -38,56 +29,54 @@ const llm = new ChatMistralAI({
   maxRetries: 2,
   temperature: 0,
 });
-async function queryCreator() {
-  const datasource = new DataSource({
-    type: "oracle",
-    connectString: process.env.ORACLE_CONNECTION_STRING,
-    username: process.env.ORACLE_USER,
-    password: process.env.ORACLE_PASSWORD,
+
+const file = readFileSync(
+  path.join(__dirname, "../data/expedientesShort2.json"),
+  {
+    encoding: "utf8",
+  }
+);
+app.use(express.json()); // Add this line to enable JSON parsing in the request body
+
+app.get("/", (request: Request, response: Response) => {
+  response.status(200).send("Hello World");
+});
+
+app.post("/queryFromJson", async (request: Request, response: Response) => {
+  try {
+    const { query } = request.body;
+    const result = await retrievel(llm, file, query);
+    response.json(result); // Envía la respuesta correctamente en JSON
+  } catch (error) {
+    console.error(error);
+    response.status(500).json({ error: "Error al procesar la consulta" });
+  }
+});
+
+app.post("/queryFromSQL", async (request: Request, response: Response) => {
+  try {
+    console.log(request.body);
+    const { query } = request.body;
+    console.log(query);
+    const result = await queryCreator(llmGroq, db_description, query);
+    response.json(result); // Envía la respuesta correctamente
+  } catch (error) {
+    console.error(error);
+    response.status(500).json({ error: "Error al procesar la consulta" });
+  }
+});
+
+app
+  .listen(PORT, () => {
+    console.log("Server running at PORT: ", PORT);
+  })
+  .on("error", (error) => {
+    // gracefully handle error
+    throw new Error(error.message);
   });
-  const db = await SqlDatabase.fromDataSourceParams({
-    appDataSource: datasource,
-  });
-
-  console.log("---------- run query ----------");
-
-  const queryPromptTemplate = await pull<ChatPromptTemplate>(
-    "langchain-ai/sql-query-system-prompt"
-  );
-
-  const queryOutput = z.object({
-    query: z.string().describe("Syntactically valid SQL query."),
-  });
-  const structuredLlm = llmGroq.withStructuredOutput(queryOutput);
-
-  const writeQuery = async (state: typeof InputStateAnnotation.State) => {
-    const promptValue = await queryPromptTemplate.invoke({
-      dialect: db.appDataSourceOptions.type,
-      top_k: 100000,
-      table_info: db_description,
-      input: state.question,
-    });
-    const result = await structuredLlm.invoke(promptValue);
-    return result;
-  };
-
-  const result = await writeQuery({
-    question:
-      "Dame la lista de expedientes su descripcion y usuario creador y tambien su nro sade y listame sus documentos asociados, de los documentos dame el id y el nro sade o codigo sade del documento",
-  });
-  console.log(result);
-}
 
 async function main() {
-  //await queryCreator();
-  await retrievel(llm);
+  await retrievel(llm, file, "some query");
 }
-
-const formatDocumentsAsString = (documents: Document[]) => {
-  //console.log(documents);
-  const res = documents.map((document) => document.pageContent).join("\n\n");
-  //console.log(res);
-  return res;
-};
 
 main();
