@@ -3,7 +3,21 @@ FROM node:22-slim
 
 ENV PORT=3000
 
+# Instalar dependencias del sistema requeridas por Oracle Instant Client
+RUN apt-get update && \
+    apt-get install -y libaio1 unzip curl redis-server && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+
 # Descargar e instalar Oracle Instant Client
+RUN curl -o instantclient-basiclite.zip https://download.oracle.com/otn_software/linux/instantclient/instantclient-basiclite-linuxx64.zip && \
+    unzip instantclient-basiclite.zip && \
+    rm instantclient-basiclite.zip && \
+    mv instantclient* /usr/lib/oracle && \
+    ln -s /usr/lib/oracle/libclntsh.so.21.1 /usr/lib/libclntsh.so && \
+    echo /usr/lib/oracle > /etc/ld.so.conf.d/oracle.conf && ldconfig
+
 
 # Establece el directorio de trabajo en el contenedor
 WORKDIR /app

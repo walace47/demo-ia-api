@@ -74,3 +74,39 @@ export async function retrievel(
   const answer = await chain.invoke(query);
   return answer.content;
 }
+
+export async function retrievel2(
+  llm: Runnable<BaseLanguageModelInput>,
+  jsonData: string,
+  query: string
+) {
+  const expedientes = JSON.parse(jsonData);
+
+  const docs: Document[] = [];
+  expedientes.forEach((element: any, i: number) => {
+    docs.push(
+      new Document({ pageContent: "{" + JSON.stringify(element) + "}" })
+    );
+  });
+
+  const SYSTEM_TEMPLATE = `Use the following pieces of context to answer the question at the end.
+    Es una json con una lista de expedientes de un sistema de gestion de expedientes .
+    ----------------
+    ${docs.map((document) => document.pageContent).join("\n\n")}`;
+
+  const prompt = ChatPromptTemplate.fromMessages([
+    ["system", SYSTEM_TEMPLATE],
+    ["human", "{question}"],
+  ]);
+
+  const chain = RunnableSequence.from([
+    {
+      question: new RunnablePassthrough(),
+    },
+    prompt,
+    llm,
+  ]);
+
+  const answer = await chain.invoke(query);
+  return answer.content;
+}

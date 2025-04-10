@@ -7,11 +7,18 @@ import { ChatMistralAI } from "@langchain/mistralai";
 import express, { Request, Response } from "express";
 import { retrievel } from "./RetrieveFromJson.js";
 import { queryCreator } from "./QueryCreator.js";
-
+import cors from "cors";
+import * as http from 'http';
+import { Server } from "socket.io";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 config({ path: path.join(__dirname, "../.env") });
+
 const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+app.use(cors());
 const PORT = process.env.PORT || 3000;
 
 const db_description = fs.readFileSync(
@@ -42,6 +49,14 @@ app.get("/", (request: Request, response: Response) => {
   response.status(200).send("Hello World");
 });
 
+app.get("/SQL", (request: Request, response: Response) => {
+  response.status(200).send(db_description);
+});
+
+app.get("/JSON", (request: Request, response: Response) => {
+  response.status(200).send(file);
+});
+
 app.post("/queryFromJson", async (request: Request, response: Response) => {
   try {
     const { query } = request.body;
@@ -66,7 +81,7 @@ app.post("/queryFromSQL", async (request: Request, response: Response) => {
   }
 });
 
-app
+server
   .listen(PORT, () => {
     console.log("Server running at PORT: ", PORT);
   })
@@ -75,8 +90,4 @@ app
     throw new Error(error.message);
   });
 
-async function main() {
-  await retrievel(llm, file, "some query");
-}
 
-main();
