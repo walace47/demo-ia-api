@@ -1,7 +1,7 @@
 import express, { Express } from "express";
 import cors from "cors";
 import * as http from "http";
-import { Server } from "socket.io";
+import { WebSocketServer } from "ws";
 import { config } from "dotenv";
 import { setupRoutes } from "./routes/routes.js";
 import { setupSocket } from "./controllers/socket.controllers.js";
@@ -10,15 +10,13 @@ config();
 
 const app: Express = express();
 const server: http.Server = http.createServer(app);
-const io: Server = new Server(server, {
-  cors: { origin: "*" },
-});
+const wss: WebSocketServer = new WebSocketServer({ server });
 
 app.use(cors());
 app.use(express.json());
 
 setupRoutes(app);
-setupSocket(io);
+setupSocket(wss);
 
 const PORT: number = Number(process.env.PORT) || 3000;
 server

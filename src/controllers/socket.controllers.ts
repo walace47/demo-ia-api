@@ -1,59 +1,77 @@
-import { Server, Socket } from "socket.io";
+import { WebSocket, WebSocketServer } from "ws";
 import { retrievel } from "../RetrieveFromJson.js";
 import { queryCreator, queryCreator2 } from "../QueryCreator.js";
 import { llmGroq, llm, file, db_description } from "../config.js";
-import { ChatHistory } from "../models/ChatHistory.js";
-import { ChatMistralAI } from "@langchain/mistralai";
+import { RoomHandler } from "../models/RoomHandler.js";
 
-interface QueryPayload {
+interface MessageInput {
+  type: string;
   room: string;
   query: string;
+  username: string;
 }
 
-export function setupSocket(io: Server): void {
-  const chats: ChatHistory = new ChatHistory();
-  io.on("connection", (socket: Socket) => {
-    console.log("Usuario conectado", socket.id);
+export function setupSocket(wss: WebSocketServer): void {
+  const chats: RoomHandler = new RoomHandler();
 
-    socket.on("joinRoom", (room: string) => {
-      socket.join(room);
-      console.log(`Usuario ${socket.id} se unió a la sala ${room}`);
-    });
+  wss.on("connection", (ws: WebSocket) => {
+    console.log("Usuario conectado");
 
-    socket.on("queryFromJson", async ({ room, query }: QueryPayload) => {
-      try {
-        const result = await retrievel(llm, file, query);
-        io.to(room).emit("responseFromJson", result);
-      } catch (error) {
-        console.error(error);
-        io.to(room).emit("error", { error: "Error al procesar la consulta" });
+    ws.on("message", async (message: string) => {
+      const data: MessageInput = JSON.parse(message);
+
+      switch (data.type) {
+        case "joinRoom":
+          chats.joinRoom(ws, data.room);
+          console.log(`Usuario se unió a la sala ${data.room}`);
+          break;
+
+        case "sendMessageSQL":
+          console.log({ room: data.room, query: data.query });
+          await sendSQLMessage(data, chats).catch((e) => {
+            console.error(" error " + e);
+            ws.send(
+              JSON.stringify({
+                type: "error",
+                data: {
+                  error: "Error al procesar la consulta",
+                  username: data.username,
+                },
+              })
+            );
+          });
+          break;
       }
     });
 
-    socket.on("sendMessageSQL", async ({ room, query }: QueryPayload) => {
-      try {
-        console.log({ room, query });
-        const result = await queryCreator2(
-          llm,
-          db_description,
-          chats.getHistory(room),
-          query
-        );
-        io.to(room).emit("responseFromSQL", result);
-        chats.addMessage(room, { role: "user", content: query });
-
-        chats.addMessage(room, {
-          role: "assistant",
-          content: JSON.stringify(result.query),
-        });
-      } catch (error) {
-        console.error(error);
-        io.to(room).emit("error", { error: "Error al procesar la consulta" });
-      }
-    });
-
-    socket.on("disconnect", () => {
-      console.log("Usuario desconectado", socket.id);
+    ws.on("close", () => {
+      console.log("Usuario desconectado");
+      // Limpiar las salas cuando un cliente se desconecta
+      chats.closeConnection(ws);
     });
   });
+}
+
+async function sendSQLMessage(data: MessageInput, chats: RoomHandler) {
+  chats.addMessage(data.room, {
+    role: "user",
+    username: data.username,
+    content: data.query,
+  });
+
+  const result = await queryCreator2(
+    llm,
+    db_description,
+    chats.getHistory(data.room),
+    data.query
+  );
+
+  chats.addMessage(
+    data.room,
+    {
+      role: "assistant",
+      content: JSON.stringify(result.query)
+    },
+    result.data
+  );
 }

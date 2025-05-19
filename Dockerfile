@@ -1,5 +1,5 @@
 # Usa la imagen oficial de Node.js como base
-FROM node:22-slim
+FROM node:23-slim
 
 ENV PORT=3000
 

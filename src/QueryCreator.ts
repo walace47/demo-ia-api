@@ -1,18 +1,13 @@
 import { ChatGroq } from "@langchain/groq";
 import { pull } from "langchain/hub";
 import { z } from "zod";
-import { ChatPromptTemplate, PromptTemplate } from "@langchain/core/prompts";
+import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { InputStateAnnotation } from "./models/States.js";
-import { DB_CONFIG, llm, queryPromp } from "./config.js";
-import {
-  RunnablePassthrough,
-  RunnableSequence,
-} from "@langchain/core/runnables";
-import { ChatMessage } from "models/ChatHistory.js";
+import { DB_CONFIG, queryPromp } from "./config.js";
+import { ChatMessage } from "models/RoomHandler.js";
 import { BaseMessageLike } from "@langchain/core/messages.js";
-import { ChatMistralAI, MistralAI } from "@langchain/mistralai";
+import { ChatMistralAI } from "@langchain/mistralai";
 import OracleDB from "oracledb";
-import { response } from "express";
 
 export async function queryCreator(
   llmGroq: ChatGroq,
@@ -109,7 +104,7 @@ async function queryOracleDB(query: string, params: any[] = []) {
 
   try {
     connection = await OracleDB.getConnection(DB_CONFIG);
-    const result = await connection.execute(query, params, {
+    const result = await connection.execute<any>(query, params, {
       outFormat: OracleDB.OUT_FORMAT_OBJECT,
     });
     return result.rows;
