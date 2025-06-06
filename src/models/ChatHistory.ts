@@ -1,6 +1,8 @@
 export interface ChatMessage {
   role: string;
   content: string;
+  query?: string;
+  username?: string;
   type?: string;
 }
 
@@ -20,5 +22,13 @@ export class ChatHistory {
 
   getHistory(room: string): ChatMessage[] {
     return this.history[room] || [];
+  }
+
+  getRooms(username: string): string[] {
+    return Object.entries(this.history)
+      .filter(([_, messages]) =>
+        messages.some((msg) => msg.username === username)
+      )
+      .map(([room, _]) => room);
   }
 }

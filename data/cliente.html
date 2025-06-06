@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cliente Chat Socket</title>
+  </head>
+  <body>
+    <h1>Cliente Chat vía Socket.IO</h1>
+
+    <input id="roomInput" placeholder="Room ID" />
+    <input id="usernameInput" placeholder="Username" />
+    <input id="queryInput" placeholder="Query SQL" />
+    <button onclick="joinRoom()">Unirse a Room</button>
+    <button onclick="sendMessage()">Enviar Mensaje SQL</button>
+    <button onclick="getHistorial()">Obtener Historial</button>
+    <button onclick="getRooms()">Obtener Rooms</button>
+
+    <pre id="log"></pre>
+
+    <script src="http://localhost:3000/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io("http://localhost:3000"); // Cambia esto si el contenedor tiene otra IP/puerto
+
+      const log = (msg) => {
+        const el = document.getElementById("log");
+        el.textContent += msg + "\n";
+      };
+
+      socket.on("connect", () => {
+        log("✅ Conectado al servidor: " + socket.id);
+      });
+
+      socket.on("disconnect", () => {
+        log("❌ Desconectado del servidor");
+      });
+
+      socket.on("responseFromSQL", (data) => {
+        log("📦 Respuesta SQL: " + JSON.stringify(data, null, 2));
+      });
+
+      socket.on("getChatResponse", (data) => {
+        log("💬 Respuesta Historial/Rooms: " + JSON.stringify(data, null, 2));
+      });
+
+      socket.on("error", (err) => {
+        log("⚠️ Error: " + JSON.stringify(err, null, 2));
+      });
+
+      function joinRoom() {
+        const room = document.getElementById("roomInput").value;
+        socket.emit("joinRoom", room);
+        log("➡️ Unirse a room: " + room);
+      }
+
+      function sendMessage() {
+        const room = document.getElementById("roomInput").value;
+        const query = document.getElementById("queryInput").value;
+        const username = document.getElementById("usernameInput").value;
+        socket.emit("sendMessageSQL", { room, query, username });
+        log(`📤 Enviado query a ${room}: ${query}`);
+      }
+
+      function getHistorial() {
+        const room = document.getElementById("roomInput").value;
+        socket.emit("getHistorial", { room });
+        log("🔍 Solicitado historial de: " + room);
+      }
+
+      function getRooms() {
+        const username = document.getElementById("usernameInput").value;
+        socket.emit("getChats", { username });
+        log("🔍 Solicitado rooms del usuario: " + username);
+      }
+    </script>
+  </body>
+</html>

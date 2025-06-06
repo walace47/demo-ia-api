@@ -5,6 +5,10 @@ import { Server } from "socket.io";
 import { config } from "dotenv";
 import { setupRoutes } from "./routes/routes.js";
 import { setupSocket } from "./controllers/socket.controllers.js";
+import { fileURLToPath } from "url";
+import path from "path";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 config();
 
@@ -16,6 +20,10 @@ const io: Server = new Server(server, {
 
 app.use(cors());
 app.use(express.json());
+
+app.get("/cliente", (req, res) => {
+  res.sendFile(path.join(__dirname, "..", "data", "cliente.html"));
+});
 
 setupRoutes(app);
 setupSocket(io);

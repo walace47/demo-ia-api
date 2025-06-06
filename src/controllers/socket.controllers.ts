@@ -1,14 +1,20 @@
 import { Server, Socket } from "socket.io";
-import { retrievel } from "../RetrieveFromJson.js";
 import { queryCreator, queryCreator2 } from "../QueryCreator.js";
 import { llmGroq, llm, file, db_description } from "../config.js";
 import { ChatHistory } from "../models/ChatHistory.js";
 import { ChatMistralAI } from "@langchain/mistralai";
 
 interface QueryPayload {
-  room: string;
-  query: string;
+  room?: string;
+  query?: string;
+  username?: string;
 }
+
+type ErrorPayload = {
+  message: string;
+  code?: string;
+  data?: any;
+};
 
 export function setupSocket(io: Server): void {
   const chats: ChatHistory = new ChatHistory();
@@ -20,35 +26,84 @@ export function setupSocket(io: Server): void {
       console.log(`Usuario ${socket.id} se unió a la sala ${room}`);
     });
 
-    socket.on("queryFromJson", async ({ room, query }: QueryPayload) => {
+    socket.on(
+      "sendMessageSQL",
+      async ({ room, query, username }: QueryPayload) => {
+        try {
+          if (!room)
+            throw { message: "Room ID es obligatorio", code: "INVALID_ROOM" };
+
+          if (!query)
+            throw { message: "query es obligatorio", code: "INVALID_QUERY" };
+
+          if (!username)
+            throw {
+              message: "username es obligatorio",
+              code: "INVALID_USERNAME",
+            };
+
+          const result = await queryCreator2(
+            llm,
+            db_description,
+            chats.getHistory(room),
+            query
+          );
+          io.to(room).emit("responseFromSQL", result);
+          chats.addMessage(room, { role: "user", content: query, username });
+
+          chats.addMessage(room, {
+            role: "assistant",
+            content: JSON.stringify(result.query),
+          });
+        } catch (err: any) {
+          console.error(err);
+          const payload: ErrorPayload = {
+            message: err?.message || "Internal server error",
+            code: err?.code || "SERVER_ERROR",
+            data: err?.data || null,
+          };
+          io.emit("error", payload);
+        }
+      }
+    );
+
+    socket.on("getChats", async ({ username }: QueryPayload) => {
       try {
-        const result = await retrievel(llm, file, query);
-        io.to(room).emit("responseFromJson", result);
-      } catch (error) {
-        console.error(error);
-        io.to(room).emit("error", { error: "Error al procesar la consulta" });
+        if (!username)
+          throw {
+            message: "username es obligatorio",
+            code: "INVALID_USERNAME",
+          };
+
+        io.emit("getChatResponse", chats.getRooms(username));
+      } catch (err: any) {
+        console.error(err);
+        const payload: ErrorPayload = {
+          message: err?.message || "Internal server error",
+          code: err?.code || "SERVER_ERROR",
+          data: err?.data || null,
+        };
+        io.emit("error", payload);
       }
     });
 
-    socket.on("sendMessageSQL", async ({ room, query }: QueryPayload) => {
+    socket.on("getHistorial", async ({ room }: QueryPayload) => {
       try {
-        console.log({ room, query });
-        const result = await queryCreator2(
-          llm,
-          db_description,
-          chats.getHistory(room),
-          query
-        );
-        io.to(room).emit("responseFromSQL", result);
-        chats.addMessage(room, { role: "user", content: query });
+        if (!room)
+          throw {
+            message: "Room id es obligatorio",
+            code: "INVALID_ROOM_NAME",
+          };
 
-        chats.addMessage(room, {
-          role: "assistant",
-          content: JSON.stringify(result.query),
-        });
-      } catch (error) {
-        console.error(error);
-        io.to(room).emit("error", { error: "Error al procesar la consulta" });
+        io.emit("getChatResponse", chats.getHistory(room));
+      } catch (err: any) {
+        console.error(err);
+        const payload: ErrorPayload = {
+          message: err?.message || "Internal server error",
+          code: err?.code || "SERVER_ERROR",
+          data: err?.data || null,
+        };
+        io.emit("error", payload);
       }
     });
 

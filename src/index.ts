@@ -5,10 +5,9 @@ import path from "path";
 import fs, { readFileSync } from "fs";
 import { ChatMistralAI } from "@langchain/mistralai";
 import express, { Request, Response } from "express";
-import { retrievel } from "./RetrieveFromJson.js";
 import { queryCreator } from "./QueryCreator.js";
 import cors from "cors";
-import * as http from 'http';
+import * as http from "http";
 import { Server } from "socket.io";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,17 +56,6 @@ app.get("/JSON", (request: Request, response: Response) => {
   response.status(200).send(file);
 });
 
-app.post("/queryFromJson", async (request: Request, response: Response) => {
-  try {
-    const { query } = request.body;
-    const result = await retrievel(llm, file, query);
-    response.json(result); // Envía la respuesta correctamente en JSON
-  } catch (error) {
-    console.error(error);
-    response.status(500).json({ error: "Error al procesar la consulta" });
-  }
-});
-
 app.post("/queryFromSQL", async (request: Request, response: Response) => {
   try {
     console.log(request.body);
@@ -89,5 +77,3 @@ server
     // gracefully handle error
     throw new Error(error.message);
   });
-
-
