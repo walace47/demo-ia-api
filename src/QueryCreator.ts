@@ -45,7 +45,11 @@ export async function queryCreator2(
   query: string
 ) {
   const queryOutput = z.object({
-    query: z.string().describe("Syntactically valid SQL query."),
+    query: z
+      .string()
+      .describe(
+        "Si el usuario consulta datos sobre alguna tabla del esquema proporcionado retornar una query sintacticamente correcta usando oracleDB, Sino retornar ''."
+      ),
     resp: z
       .string()
       .describe(
@@ -74,7 +78,6 @@ export async function queryCreator2(
     content: msg.content,
     role: msg.role, // Ajusta esto según la estructura esperada
   }));
-  console.log(formattedMessages);
   const structuredLlm = llmGroq.withStructuredOutput(queryOutput);
 
   const result = await structuredLlm.invoke(formattedMessages);
@@ -83,7 +86,7 @@ export async function queryCreator2(
   if (result.ejecutar) {
     data = await queryOracleDB(result.query.replace(";", ""));
   }
-  return { query: result.resp + "\n" + result.query, data };
+  return { reponse: result.resp, query: result.query, data };
 }
 
 /**

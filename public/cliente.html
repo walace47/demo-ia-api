@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>WebSocket Test Client</title>
+  </head>
+  <body>
+    <h1>WebSocket Test</h1>
+
+    <label>Room: <input id="room" value="sala1" /></label><br />
+    <label>Username: <input id="username" value="usuario1" /></label><br />
+    <label>Query: <input id="query" value="" size="50" /></label><br />
+    <button onclick="joinRoom()">Join Room</button>
+    <button onclick="sendQuery()">Send SQL Query</button>
+
+    <pre id="output"></pre>
+
+    <script>
+      const output = document.getElementById("output");
+      //
+//http://192.168.10.165:33357/
+      //      const socket = new WebSocket("ws://localhost:3000");
+            const socket = new WebSocket("ws://192.168.10.165:33357");
+    //   const socket = new WebSocket("wss://demo-socket-nativo-ia.neuquen.dev/socket");
+      //const socket = new WebSocket("wss://" + location.host);
+
+      socket.onopen = () => {
+        log("Conectado al servidor WebSocket");
+      };
+
+      socket.onmessage = (event) => {
+        log("Mensaje recibido del servidor:\n" + event.data);
+      };
+
+      socket.onclose = () => {
+        log("Conexión cerrada");
+      };
+
+      socket.onerror = (error) => {
+        log("Error: " + error.message);
+      };
+
+      function joinRoom() {
+        const room = document.getElementById("room").value;
+        const username = document.getElementById("username").value;
+
+        const message = {
+          type: "joinRoom",
+          room: room,
+          username: username,
+          query: "",
+        };
+
+        socket.send(JSON.stringify(message));
+        log("Solicitud de unirse a la sala enviada");
+      }
+
+      function sendQuery() {
+        const room = document.getElementById("room").value;
+        const query = document.getElementById("query").value;
+        const username = document.getElementById("username").value;
+
+        const message = {
+          type: "sendMessageSQL",
+          room: room,
+          query: query,
+          username: username,
+        };
+
+        socket.send(JSON.stringify(message));
+        log("Consulta enviada");
+      }
+
+      function log(message) {
+        output.textContent += message + "\n";
+      }
+    </script>
+  </body>
+</html>

@@ -18,7 +18,13 @@ export function setupSocket(wss: WebSocketServer): void {
     console.log("Usuario conectado");
 
     ws.on("message", async (message: string) => {
-      const data: MessageInput = JSON.parse(message);
+      console.log(message.toString());
+      let data: MessageInput;
+      try {
+        data = JSON.parse(message.toString());
+      } catch (e) {
+        return false;
+      }
 
       switch (data.type) {
         case "joinRoom":
@@ -70,7 +76,7 @@ async function sendSQLMessage(data: MessageInput, chats: RoomHandler) {
     data.room,
     {
       role: "assistant",
-      content: JSON.stringify(result.query)
+      content: JSON.stringify(result.reponse + "\n" + result.query),
     },
     result.data
   );

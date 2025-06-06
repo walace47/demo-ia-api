@@ -2,6 +2,7 @@
 FROM node:23-slim
 
 ENV PORT=3000
+ENV TCP_PORT=9000
 
 # Instalar dependencias del sistema requeridas por Oracle Instant Client
 RUN apt-get update && \
@@ -32,7 +33,7 @@ RUN npm install
 COPY . .
 
 # Expone el puerto
-EXPOSE ${PORT}
+EXPOSE ${TCP_PORT}
 
 # Comando para ejecutar la aplicación
 CMD ["npm", "start"]
