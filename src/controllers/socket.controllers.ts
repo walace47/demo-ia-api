@@ -95,7 +95,7 @@ export function setupSocket(io: Server): void {
             code: "INVALID_ROOM_NAME",
           };
 
-        io.emit("getChatResponse", chats.getHistory(room));
+        io.emit("getHistorialResponse", chats.getHistory(room));
       } catch (err: any) {
         console.error(err);
         const payload: ErrorPayload = {

@@ -17,9 +17,9 @@
 
     <pre id="log"></pre>
 
-    <script src="http://localhost:3000/socket.io/socket.io.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
     <script>
-      const socket = io("http://localhost:3000"); // Cambia esto si el contenedor tiene otra IP/puerto
+      const socket = io(); // Cambia esto si el contenedor tiene otra IP/puerto
 
       const log = (msg) => {
         const el = document.getElementById("log");
@@ -39,7 +39,10 @@
       });
 
       socket.on("getChatResponse", (data) => {
-        log("💬 Respuesta Historial/Rooms: " + JSON.stringify(data, null, 2));
+        log("💬 Respuesta Rooms: " + JSON.stringify(data, null, 2));
+      });
+      socket.on("getHistorialResponse", (data) => {
+        log("💬 Respuesta Historial: " + JSON.stringify(data, null, 2));
       });
 
       socket.on("error", (err) => {
