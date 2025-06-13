@@ -10,11 +10,11 @@ const __dirname = path.dirname(__filename);
 config({ path: path.join(__dirname, "../.env") });
 
 export const db_description = fs.readFileSync(
-  path.join(__dirname, "../esquemas.sql"),
+  path.join(__dirname, "../../esquemas.sql"),
   "utf8"
 );
 export const file = fs.readFileSync(
-  path.join(__dirname, "../data/expedientesShort2.json"),
+  path.join(__dirname, "../../data/expedientesShort2.json"),
   "utf8"
 );
 
