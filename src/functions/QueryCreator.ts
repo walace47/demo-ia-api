@@ -6,7 +6,7 @@ import { ChatMistralAI } from "@langchain/mistralai";
 import OracleDB from "oracledb";
 
 export async function queryCreator(
-  llmGroq: ChatMistralAI,
+  llm: ChatMistralAI,
   db_description: string,
   messages: ChatMessage[],
   query: string
@@ -40,7 +40,7 @@ export async function queryCreator(
     content: msg.content,
     role: msg.role,
   }));
-  const structuredLlm = llmGroq.withStructuredOutput(queryOutput);
+  const structuredLlm = llm.withStructuredOutput(queryOutput);
 
   const result = await structuredLlm.invoke(formattedMessages);
 

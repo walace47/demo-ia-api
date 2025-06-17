@@ -48,7 +48,8 @@ export function setupSocket(io: Server): void {
 
           chats.addMessage(room, {
             role: "assistant",
-            content: JSON.stringify(result.query),
+            content: result.response,
+            query: result.query,
             username: "bot",
             data: result.data,
           });

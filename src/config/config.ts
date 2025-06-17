@@ -41,6 +41,10 @@ Given an input question, create a syntactically correct oracleDB query to run to
 Never query for all the columns from a specific table, only ask for a the few relevant columns given the question.
 
 Pay attention to use only the column names that you can see in the schema description. Be careful to not query for columns that do not exist. Also, pay attention to which column is in which table.
+
+take some considerations. When i need something from some user. allways cast to upper case. for example: if i need jstacco expedientes you cast to JSTACCO. if i aks the expedientes of joan stacco cast to JSTACCO too. 
+username its allways first letter of first name + lastname
+
 Only use the following tables:
 `;
 

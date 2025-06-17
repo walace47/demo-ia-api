@@ -1,0 +1,1 @@
+curl -X POST https://cloud.neuquen.dev:9443/api/webhooks/d77b9022-65b1-44db-93a5-ecef86adfb17 # chat-api-ai-socket-iov3
