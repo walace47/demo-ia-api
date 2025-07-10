@@ -11,6 +11,7 @@ export async function queryCreator(
   messages: ChatMessage[],
   query: string
 ) {
+  let retry = 0;
   const queryOutput = z.object({
     query: z
       .string()
@@ -20,7 +21,7 @@ export async function queryCreator(
     resp: z
       .string()
       .describe(
-        "Es parte de la respuesta humana como humano que complementa la respuesta general"
+        "Es parte de la respuesta humana como humano que complementa la respuesta general del chat"
       ),
     ejecutar: z
       .boolean()
@@ -46,8 +47,11 @@ export async function queryCreator(
 
   console.log(result);
   let data = null;
-  if (result.ejecutar) {
-    data = await queryOracleDB(result.query.replace(";", ""));
+  if (result.query) {
+    data = await queryOracleDB(result.query.replace(";", "")).catch((error) => {
+      console.log(error);
+      throw error;
+    });
   }
   return {
     response: result.resp,
