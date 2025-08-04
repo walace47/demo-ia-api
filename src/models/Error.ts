@@ -7,17 +7,13 @@ type ErrorPayload = {
   data?: any;
 };
 
-export const handleSocketError = (socket: Socket, err: any) => {
-  if (!(err instanceof SocketError)) {
-    console.error(err);
+export function handleSocketError(socket: any, err: any) {
+  if (socket && typeof socket.emit === "function") {
+    socket.emit("error", { message: err.message || "Error desconocido" });
+  } else {
+    console.error("Socket no disponible para emitir error:", err);
   }
-  const payload: ErrorPayload = {
-    message: err?.message || "Internal server error",
-    code: err?.code || "SERVER_ERROR",
-    data: err?.data || null,
-  };
-  socket.emit("error", payload);
-};
+}
 
 // errors/customErrors.ts
 export class SocketError extends Error {

@@ -10,8 +10,9 @@ import path from "path";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+import "source-map-support/register.js";
 
-config();
+//config();
 
 const app: Express = express();
 const server: http.Server = http.createServer(app);

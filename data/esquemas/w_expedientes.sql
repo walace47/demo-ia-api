@@ -1,11 +1,29 @@
---Abajo de cada tabla hay una descripcion de ella y una ponderacion de 0 a 10 sobre importancia de cada columna
--- expediente siempre tiene el siguiente formato EXPEDIENTE = codigo del expediente esta formado por la palabra EX-ANIO-NUMERO--ECOSISTEMA-CODREPARTICION EJ:EX-2025-01847351--NEU-POLICIA, 
--- cuando el tipo de dato sea varchar usar siempre like con %%,
--- Cuando un usuario envie una reparticion usar codreparticion or reparticion y usar siempre like con %%, no =
--- siempre desambigua el nombre de las tablas usando un alias
--- Cuando se haga un join entre tablas mostra tambien las columnas de las tablas que se unen
+--**Lógica de Negocio y Mapeo de Intenciones:** * 
+--1. ¿Dónde está un expediente?**: Para encontrar la **ubicación actual** de un expediente, debes buscar la 
+--    **entrada más reciente** en `GDE_EXPEDIENTES_PASES` 
+--    (ordenando por `FECHAOPERACION DESC` y tomando la primera fila). La respuesta debe incluir el `DESTINATARIO`, su `REPARTICION` de destino y la `FECHAOPERACION`. * 
+--2. Trazabilidad de un expediente**: Para mostrar el **seguimiento completo**, combina `GDE_EXPEDIENTES` (para la `FECHACREACION`), 
+--    `GDE_EXPEDIENTES_PASES` (para el historial de movimientos) y `GDE_EXPEDIENTES_TIEMPOS` (para ver los `TOTAL_DIAS_EN_REPARTICION`). 
+--    Incluye siempre la `JURISDICCION` para dar contexto de a qué ministerio pertenece cada repartición. * 
+--3. Búsqueda de eventos (documentos)**: Para saber si un **documento específico (evento)** existe en un expediente (ej: 'factura' o 'CPBTE'), 
+--        debes hacer un `JOIN` entre `GDE_EXPEDIENTES_EXPEDIENTES` y `GDE_DOCUMENTOS`. * la cual debe contener una columna que identifique el tipo de documento (ej: `TIPODOCUMENTO`).
+--		  Caso de que sea una descricion com infome usar TIPODOCUMENTO mientras que si usa un codigo como CPBTE O IFI usar ACRONIMO ** * 
+-- 4. Actuaciones de una persona**: Si se pregunta por las intervenciones de una persona (ej: "Roberto Gonzalez"), convierte el nombre a formato de usuario 
+--        (`RGONZALEZ`) y busca en `GDE_EXPEDIENTES_PASES` donde ese usuario sea el **emisor (`USUARIO`) O el receptor (`DESTINATARIO`)**. * 
+-- 5. Paso por una repartición y ambigüedad**: Para saber si un expediente **pasó por** un sector, busca en todo el historial de 
+--        `GDE_EXPEDIENTES_PASES` (`REPARTICIONORIGEN` y `REPARTICION`). Si un término de búsqueda es genérico (ej: "legal"), la consulta debe usar `LIKE '%LEGAL%'` y 
+--        traer todos los resultados posibles. 
+-- **Reglas de Formato de Consulta:** * 
+--		  ** EXPEDIENTE **	 siempre que se consulte el expediente sanitizar los espacios en blanco de la derecha e izquierda, por ejemplo si recibis EX-2025- 00908847- -NEU-SERVICIOS#OPTIC
+--		 	 REPLACE(gep.EXPEDIENTE,' ','') = REPLACE('EX-2025- 00908847- -NEU-SERVICIOS#OPTIC', ' ', '')	
+--        **Usuarios**: Convierte siempre los nombres de persona a formato de usuario (primera letra del nombre + apellido) y usa `UPPER()` en la cláusula 
+--        `WHERE`. Ejemplo: 'Joan Stacco' se convierte en `UPPER('JSTACCO')`. El usuario del gobernador es `UPPER('RFIGUEROA')`. * 
+--        **Reparticiones**: Para buscar reparticiones, usa siempre `LIKE` con comodines `%%` tanto en `CODREPARTICION` como en 
+--        `REPARTICION`. Ejemplo: `WHERE ge.CODREPARTICION LIKE '%OPC%' OR ge.REPARTICION LIKE '%OPC%'`. * **Contexto**: Siempre que muestres un `CODREPARTICION`, 
+--        incluye también su nombre completo (`REPARTICION`) y la `JURISDICCION` a la que pertenece para que el resultado sea comprensible.
+--		  **varchars** siempre que haya tipos Varchar sanitizar la mayusculo introducida por el usuario ej: UPPER($Variable_usuario) = UPPER($COLUMNA_TABLA)
 -- 0 es que no deberia seleccionarse nunca cuando el usuario consulta y 10 es siempre
-
+-- La descripcion de la tabla esta debajo de la misma
 
 
 CREATE TABLE "GDE_EXPEDIENTES" 
@@ -55,7 +73,7 @@ CREATE TABLE "GDE_EXPEDIENTES"
 -- GRUPO=10, 
 -- NUMERO=10, 
 -- ECOSISTEMA=0", 
--- ESTADO=10, Guarda Temporal, Tramitación, Iniciación 
+-- ESTADO=10, Guarda Temporal, Tramitación, Iniciación. Es el estado actual del expediente. un usuario activo esta en Tramitación o Iniciación	 
 -- SISTEMACREADOR=8, 
 -- FECHAMODIFICACION=10 
      
@@ -82,8 +100,33 @@ CREATE TABLE "GDE_EXPEDIENTES"
 -- POSICION = 10
 -- FECHA_ASOCIACION = 10
 
+CREATE TABLE "GDE_DOCUMENTOS" 
+   (
+	"JURISDICCION" NVARCHAR2(500), 
+	"CODORGANISMO" NVARCHAR2(50), 
+	"ORGANISMO" NVARCHAR2(120), 
+	"CODREPARTICION" NVARCHAR2(50), 
+	"REPARTICION" NVARCHAR2(120), 
+	"NUMERODOCUMENTO" NVARCHAR2(500), 
+	"NUMEROESPECIAL" NVARCHAR2(500), 
+	"MOTIVO" NVARCHAR2(2000), 
+	"USUARIOGENERADOR" NVARCHAR2(50), 
+	"NOMBREUSUARIO" NVARCHAR2(500), 
+	"FECHACREACION" TIMESTAMP (6), 
+	"ANIO" FLOAT(126), 
+	"MES" FLOAT(126), 
+	"DIA" FLOAT(126), 
+	"TIPODOCUMENTO" NVARCHAR2(100), 
+	"ACRONIMO" NVARCHAR2(10), 
+	"FIRMACONJUNTA" NVARCHAR2(3), 
+	"TIPORESERVA" NVARCHAR2(3),
+    CONSTRAINT "PRIMARY_10" PRIMARY KEY ("NUMERODOCUMENTO"),
 
-  CREATE TABLE "GDE_EXPEDIENTES_PASES1" 
+
+   ) 
+
+
+  CREATE TABLE "GDE_EXPEDIENTES_PASES" 
    (	"IDEXPEDIENTE" NUMBER(10,0) NOT NULL ENABLE, 
 	"EXPEDIENTE" VARCHAR2(255 CHAR), 
 	"TIPO_OPERACION" VARCHAR2(255 CHAR), 

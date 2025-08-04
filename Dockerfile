@@ -1,38 +1,37 @@
-# Usa la imagen oficial de Node.js como base
 FROM node:22-slim
 
 ENV PORT=3000
 
-# Instalar dependencias del sistema requeridas por Oracle Instant Client
+# Instalar dependencias del sistema
 RUN apt-get update && \
-    apt-get install -y libaio1 unzip curl redis-server && \
+    apt-get install -y libaio1 unzip curl && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
-
 
 # Descargar e instalar Oracle Instant Client
 RUN curl -o instantclient-basiclite.zip https://download.oracle.com/otn_software/linux/instantclient/instantclient-basiclite-linuxx64.zip && \
     unzip instantclient-basiclite.zip && \
     rm instantclient-basiclite.zip && \
-    mv instantclient* /usr/lib/oracle && \
-    ln -s /usr/lib/oracle/libclntsh.so.21.1 /usr/lib/libclntsh.so && \
-    echo /usr/lib/oracle > /etc/ld.so.conf.d/oracle.conf && ldconfig
+    mkdir -p /opt/oracle && \
+    mv instantclient_* /opt/oracle/instantclient && \
+    ln -s /opt/oracle/instantclient /opt/oracle/instantclient_21_1 && \
+    echo /opt/oracle/instantclient > /etc/ld.so.conf.d/oracle-instantclient.conf && \
+    ldconfig
 
+ENV LD_LIBRARY_PATH=/opt/oracle/instantclient
 
-# Establece el directorio de trabajo en el contenedor
+# Crear directorio de trabajo
 WORKDIR /app
 
-# Copia los archivos de package.json y package-lock.json
+# Copiar package.json y package-lock.json
 COPY package*.json ./
 
-# Instala las dependencias
+# Instalar dependencias
 RUN npm install
 
-# Copia el resto de los archivos del proyecto al contenedor
+# Copiar el resto del código
 COPY . .
 
-# Expone el puerto
 EXPOSE ${PORT}
 
-# Comando para ejecutar la aplicación
 CMD ["npm", "start"]

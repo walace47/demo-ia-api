@@ -1,3 +1,12 @@
+-- Un documento puede estar en 1 o mas expedientes.
+-- El NUMERODOCUMENTO tiene el siguiente formato EXPEDIENTE = codigo del expediente esta formado por la palabra ACRONIMO-ANIO-NUMERO-ECOSISTEMA-CODREPARTICION EJ:, IF-2017-00002776-NEU-DPS#SGP
+-- cuando el tipo de dato sea varchar usar siempre like con %%,
+-- siempre desambigua el nombre de las tablas usando un alias
+-- Cuando se haga un join entre tablas mostra tambien las columnas de las tablas que se unen
+-- 0 es que no deberia seleccionarse nunca cuando el usuario consulta y 10 es siempre
+-- La descripcion de la tabla esta debajo de la misma
+-- El Usuario del gobernador es RFIGUEROA Rolando figueroa
+
 
   CREATE TABLE "GDE_DOCUMENTOS" 
    (	"IDJURISDICCION" FLOAT(126), 
@@ -26,6 +35,7 @@
 
    ) 
 
+--Tabla de documentos de GDE, los documentos son firmados por una o multiples personas
 
      CREATE TABLE "GDE_DOCUMENTOS_HISTORIAL" 
    (	"IDDOCUMENTO" NUMBER(10,0) NOT NULL ENABLE, 
@@ -34,8 +44,9 @@
 	"USUARIO" VARCHAR2(4000 CHAR), 
 	"NOMBREUSUARIO" VARCHAR2(4000 BYTE), 
 	"FECHAOPERACION" DATE,
-    CONSTRAINT "FK_4" FOREIGN KEY ("NUMERO") REFERENCES "GDE_DOCUMENTOS" ("NUMERODOCUMENTO")
+    CONSTRAINT "FK_4" FOREIGN KEY ("NUMERO") REFERENCES "GDE_DOCUMENTOS" ("NUMERODOCUMENTO")                        
    )
+--Tabla del historial del documento de GDE
 
  CREATE TABLE "GDE_DOCUMENTOS_EXPEDIENTES" 
    (	"ID_EXPEDIENTE" NUMBER, 
@@ -50,6 +61,7 @@
       CONSTRAINT "FK_6" FOREIGN KEY ("ID_EXPEDIENTE") REFERENCES "GDE_EXPEDIENTES" ("ID_EXPEDIENTE"),
 
    )
+--Tabla de relacion de GDE con los expedientes. un documentos puede estar dentro de varios expedientes.
 
 
 

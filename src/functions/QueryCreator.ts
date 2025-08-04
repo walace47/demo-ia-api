@@ -4,30 +4,28 @@ import { ChatMessage } from "models/ChatHistory.js";
 import { BaseMessageLike } from "@langchain/core/messages.js";
 import { ChatMistralAI } from "@langchain/mistralai";
 import OracleDB from "oracledb";
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 
 export async function queryCreator(
-  llm: ChatMistralAI,
+  llm: ChatGoogleGenerativeAI,
   db_description: string,
   messages: ChatMessage[],
   query: string
 ) {
-  let retry = 0;
+  console.log("consulta:", { query });
   const queryOutput = z.object({
     query: z
       .string()
       .describe(
         "Si el usuario consulta datos sobre alguna tabla del esquema proporcionado retornar una query sintacticamente correcta usando oracleDB, Sino retornar ''."
-      ),
+      )
+      .optional(),
     resp: z
       .string()
       .describe(
         "Es parte de la respuesta humana como humano que complementa la respuesta general del chat"
-      ),
-    ejecutar: z
-      .boolean()
-      .describe(
-        "Es true si quiere ejecutar la sentencia, poniendo la palabra ejecutar sino es false"
-      ),
+      )
+      .optional(),
   });
   const PROMP = queryPromp + db_description;
 
@@ -37,25 +35,28 @@ export async function queryCreator(
     { role: "user", content: query, type: "" },
   ];
 
-  const formattedMessages: BaseMessageLike[] = prompt.map((msg) => ({
-    content: msg.content,
-    role: msg.role,
-  }));
-  const structuredLlm = llm.withStructuredOutput(queryOutput);
+  const formattedMessages: BaseMessageLike[] = prompt
+    .filter((msg) => msg.content && msg.content.trim() !== "")
+    .map((msg) => ({
+      content: msg.content,
+      role: msg.role,
+    }));
+  const structuredLlm = (llm as any).withStructuredOutput(queryOutput);
+  //const structuredLlm = llm.withStructuredOutput(queryOutput);
 
   const result = await structuredLlm.invoke(formattedMessages);
 
-  console.log(result);
+  console.log("llm response", { result });
   let data = null;
-  if (result.query) {
+  if (result?.query) {
     data = await queryOracleDB(result.query.replace(";", "")).catch((error) => {
       console.log(error);
       throw error;
     });
   }
   return {
-    response: result.resp,
-    query: result.query,
+    response: result?.resp,
+    query: result?.query,
     data,
   };
 }

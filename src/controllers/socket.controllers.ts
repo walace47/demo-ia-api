@@ -1,14 +1,23 @@
 import { Server, Socket } from "socket.io";
 import { queryCreator } from "../functions/QueryCreator.js";
-import { llm, db_description } from "../config/config.js";
+import {
+  llm,
+  db_description_expediente,
+  db_description_documento,
+} from "../config/config.js";
 import { ChatHistory } from "../models/ChatHistory.js";
 import {
-  handleSocketError,
   InvalidQueryError,
   InvalidReferenceError,
   InvalidRoomError,
   InvalidUsernameError,
 } from "../models/Error.js";
+import {
+  withErrorHandling,
+  validatePayload,
+  Handler,
+} from "../utils/socketHelpers.js";
+import { createSQLHandler } from "./helpers/sqlHandlers.js";
 
 interface QueryPayload {
   room?: string;
@@ -28,83 +37,81 @@ export function setupSocket(io: Server): void {
     console.log("Usuario conectado", socket.id);
 
     socket.on(
-      "sendMessageSQL",
-      async ({ room, query, username }: QueryPayload) => {
-        try {
-          if (!room) throw new InvalidRoomError();
-          if (!query) throw new InvalidQueryError();
-          if (!username) throw new InvalidUsernameError();
-
-          socket.join(room);
-          chats.addMessage(room, { role: "user", content: query, username });
-
-          const result = await queryCreator(
-            llm,
-            db_description,
-            chats.getHistory(room),
-            query
-          );
-          io.to(room).emit("responseFromSQL", result);
-
-          chats.addMessage(room, {
-            role: "assistant",
-            content: result.response,
-            query: result.query,
-            username: "bot",
-            data: result.data,
-          });
-        } catch (err: any) {
-          handleSocketError(socket, err);
-        }
-      }
+      "sendMessageSQLExpedientes",
+      createSQLHandler({
+        responseEvent: "responseFromSQLExpedientes",
+        dbDescription: db_description_expediente,
+        module: "EXPEDIENTES",
+        socket,
+        chats,
+        io,
+      })
     );
 
-    socket.on("getChats", async ({ username }: QueryPayload) => {
-      try {
-        if (!username) throw new InvalidUsernameError();
-        socket.emit("getChatResponse", chats.getRooms(username));
-      } catch (err: any) {
-        handleSocketError(socket, err);
-      }
-    });
+    socket.on(
+      "sendMessageSQLDocumentos",
+      createSQLHandler({
+        responseEvent: "responseFromSQLDocumentos",
+        dbDescription: db_description_documento,
+        module: "DOCUMENTOS",
+        socket,
+        chats,
+        io,
+      })
+    );
 
-    socket.on("getHistorial", async ({ room }: QueryPayload) => {
-      try {
-        if (!room) throw new InvalidRoomError();
-        socket.emit("getHistorialResponse", chats.getHistory(room));
-      } catch (err: any) {
-        handleSocketError(socket, err);
-      }
-    });
+    socket.on(
+      "getChats",
+      withErrorHandling<QueryPayload>(async ({ username }: QueryPayload) => {
+        validatePayload({ username }, { username: new InvalidUsernameError() });
+        socket.emit("getChatResponse", await chats.getRooms(username!));
+      })
+    );
 
-    socket.on("deleteRoom", async ({ room, username }: QueryPayload) => {
-      try {
-        if (!room) throw new InvalidRoomError();
-        if (!username) throw new InvalidUsernameError();
-        chats.deleteRoom(room, username);
-        socket.emit("deleteRoomReponse", {
-          message: "Room " + room + " borrada con exito",
-        });
-      } catch (err: any) {
-        handleSocketError(socket, err);
-      }
-    });
+    socket.on(
+      "getHistorial",
+      withErrorHandling<QueryPayload>(async ({ room }: QueryPayload) => {
+        validatePayload({ room }, { room: new InvalidRoomError() });
+        socket.emit("getHistorialResponse", chats.getHistory(room!));
+      })
+    );
+
+    socket.on(
+      "deleteRoom",
+      withErrorHandling<QueryPayload>(
+        async ({ room, username }: QueryPayload) => {
+          validatePayload(
+            { room, username },
+            {
+              room: new InvalidRoomError(),
+              username: new InvalidUsernameError(),
+            }
+          );
+          chats.deleteRoom(room!, username!);
+          socket.emit("deleteRoomReponse", {
+            message: "Room " + room + " borrada con exito",
+          });
+        }
+      )
+    );
 
     socket.on(
       "editReferenceRoom",
-      async ({ room, reference }: EditReferenceQueryPayload) => {
-        try {
-          if (!room) throw new InvalidRoomError();
-          if (!reference) throw new InvalidReferenceError();
-
+      withErrorHandling<EditReferenceQueryPayload>(
+        async ({ room, reference }: EditReferenceQueryPayload) => {
+          validatePayload(
+            { room, reference },
+            {
+              room: new InvalidRoomError(),
+              reference: new InvalidReferenceError(),
+            }
+          );
           socket.emit(
             "getChatResponse",
-            chats.editReferenceRoom(room, reference)
+            chats.editReferenceRoom(room!, reference!)
           );
-        } catch (err: any) {
-          handleSocketError(socket, err);
         }
-      }
+      )
     );
 
     socket.on("disconnect", () => {
