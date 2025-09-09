@@ -1,22 +1,16 @@
 import { Server, Socket } from "socket.io";
-import { queryCreator } from "../functions/QueryCreator.js";
 import {
-  llm,
   db_description_expediente,
   db_description_documento,
+  db_description_usuarios,
 } from "../config/config.js";
 import { ChatHistory } from "../models/ChatHistory.js";
 import {
-  InvalidQueryError,
   InvalidReferenceError,
   InvalidRoomError,
   InvalidUsernameError,
 } from "../models/Error.js";
-import {
-  withErrorHandling,
-  validatePayload,
-  Handler,
-} from "../utils/socketHelpers.js";
+import { withErrorHandling, validatePayload } from "../utils/socketHelpers.js";
 import { createSQLHandler } from "./helpers/sqlHandlers.js";
 
 interface QueryPayload {
@@ -30,6 +24,12 @@ interface EditReferenceQueryPayload {
   reference: string;
 }
 
+interface RatingPayload {
+  id: string;
+  rating: number;
+  room: string;
+}
+
 export function setupSocket(io: Server): void {
   const chats: ChatHistory = new ChatHistory();
 
@@ -41,7 +41,19 @@ export function setupSocket(io: Server): void {
       createSQLHandler({
         responseEvent: "responseFromSQLExpedientes",
         dbDescription: db_description_expediente,
-        module: "EXPEDIENTES",
+        module: "Expedientes",
+        socket,
+        chats,
+        io,
+      })
+    );
+
+    socket.on(
+      "sendMessageSQLUsuarios",
+      createSQLHandler({
+        responseEvent: "responseFromSQLUsuarios",
+        dbDescription: db_description_usuarios,
+        module: "Usuarios",
         socket,
         chats,
         io,
@@ -53,7 +65,7 @@ export function setupSocket(io: Server): void {
       createSQLHandler({
         responseEvent: "responseFromSQLDocumentos",
         dbDescription: db_description_documento,
-        module: "DOCUMENTOS",
+        module: "Documentos",
         socket,
         chats,
         io,
@@ -90,6 +102,18 @@ export function setupSocket(io: Server): void {
           chats.deleteRoom(room!, username!);
           socket.emit("deleteRoomReponse", {
             message: "Room " + room + " borrada con exito",
+          });
+        }
+      )
+    );
+
+    socket.on(
+      "updateRating",
+      withErrorHandling<RatingPayload>(
+        async ({ id, rating, room }: RatingPayload) => {
+          await chats.updateRating(id!, rating!, room!);
+          socket.emit("updateRatingResponse", {
+            message: "Rating actualizado con exito",
           });
         }
       )

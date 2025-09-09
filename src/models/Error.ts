@@ -36,6 +36,13 @@ export class InvalidRoomError extends SocketError {
   }
 }
 
+export class InvalidIdError extends SocketError {
+  constructor(message: string = "Id es obligatorio", data?: any) {
+    super(message, "INVALID_ID", data);
+    this.name = "InvalidIdError";
+  }
+}
+
 export class InvalidUsernameError extends SocketError {
   constructor(message: string = "username es obligatorio", data?: any) {
     super(message, "INVALID_USERNAME", data);

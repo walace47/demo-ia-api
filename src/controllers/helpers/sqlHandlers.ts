@@ -1,5 +1,5 @@
 import { queryCreator } from "../../functions/QueryCreator.js";
-import { llm, llmGoogle } from "../../config/config.js";
+import { llmGoogle } from "../../config/config.js";
 import { ChatHistory } from "../../models/ChatHistory.js";
 import {
   withErrorHandling,
@@ -45,6 +45,14 @@ export function createSQLHandler({
       );
       const roomStr = room as string;
       socket.join(roomStr);
+
+      const result = await queryCreator(
+        llmGoogle,
+        dbDescription,
+        chats.getHistory(roomStr),
+        query as string
+      );
+
       chats.addMessage(
         roomStr,
         {
@@ -55,21 +63,16 @@ export function createSQLHandler({
         },
         module
       );
-      const result = await queryCreator(
-        llmGoogle,
-        dbDescription,
-        chats.getHistory(roomStr),
-        query as string
-      );
+
       io.to(roomStr).emit(responseEvent, result);
       chats.addMessage(
         roomStr,
         {
           role: "assistant",
-          content: result.response || "",
-          query: result.query,
+          content: result?.response || "",
+          query: result?.query,
           username: username as string,
-          data: result.data,
+          data: result?.data,
           module,
         },
         module

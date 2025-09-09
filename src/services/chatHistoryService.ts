@@ -38,6 +38,13 @@ export async function updateReferencia(
     [newReference, roomId]
   );
 }
+
+export async function updateRating(id: string, rating: number): Promise<void> {
+  await pool.query(`UPDATE chat_history SET rating = $1 WHERE id = $2`, [
+    rating,
+    id,
+  ]);
+}
 // Obtener historial de un usuario
 export async function getHistoryByUser(
   username: string

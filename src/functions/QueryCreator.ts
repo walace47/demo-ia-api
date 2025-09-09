@@ -12,7 +12,6 @@ export async function queryCreator(
   messages: ChatMessage[],
   query: string
 ) {
-  console.log("consulta:", { query });
   const queryOutput = z.object({
     query: z
       .string()
@@ -46,7 +45,6 @@ export async function queryCreator(
 
   const result = await structuredLlm.invoke(formattedMessages);
 
-  console.log("llm response", { result });
   let data = null;
   if (result?.query) {
     data = await queryOracleDB(result.query.replace(";", "")).catch((error) => {

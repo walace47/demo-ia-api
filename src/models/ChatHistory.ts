@@ -4,8 +4,13 @@ import {
   getHistoryByUser,
   saveMessage,
   updateReferencia,
+  updateRating,
 } from "../services/chatHistoryService.js";
-import { InvalidRoomError, InvalidUsernameError } from "./Error.js";
+import {
+  InvalidIdError,
+  InvalidRoomError,
+  InvalidUsernameError,
+} from "./Error.js";
 
 export interface ChatHistory {
   id?: number;
@@ -16,6 +21,7 @@ export interface ChatHistory {
 }
 
 export interface ChatMessage {
+  id?: string;
   role: string;
   content: string;
   query?: string;
@@ -23,6 +29,7 @@ export interface ChatMessage {
   data?: unknown[] | null;
   module: string;
   creationDate?: Date;
+  rating?: number;
 }
 
 export interface Room {
@@ -87,6 +94,16 @@ export class ChatHistory {
     return response;
   }
 
+  async updateRating(id: string, rating: number, roomName: string) {
+    const room = this.rooms[roomName];
+    if (!room) throw new InvalidRoomError("La room " + roomName + " No existe");
+    const message = room.history.find((h) => h.id == id);
+    if (!message) throw new InvalidIdError("El id " + id + " No existe");
+    message.rating = rating;
+    await updateRating(id, rating);
+    return message;
+  }
+
   deleteRoom(roomName: string, username: string) {
     const room = this.rooms[roomName];
     if (!room) throw new InvalidRoomError("La room " + roomName + " No existe");
@@ -134,7 +151,6 @@ export class ChatHistory {
       this.restaurarMensajeUsuario(messages);
     }
     const rooms = this.roomByUsername[username];
-    console.log(rooms);
     if (rooms) {
       for (const room of rooms) {
         userRooms.push({
@@ -158,17 +174,17 @@ export class ChatHistory {
         });
       }
     }*/
-    console.log(userRooms);
     return userRooms;
   }
 
   private restaurarMensajeUsuario(messages: ChatMessageSaveData[]) {
     for (const msg of messages) {
-      console.log(msg);
       const room: Room = this.joinRoom(msg.roomid, msg.username, msg.module);
       if (room.history.length == 0) room.reference = msg.referenciaroom;
       msg.creationDate = msg.creationdateroom;
       room.history.push({
+        id: msg.id,
+        rating: msg.rating,
         content: msg.content,
         module: msg.module,
         role: msg.role,

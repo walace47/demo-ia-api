@@ -1,7 +1,6 @@
 import { fileURLToPath } from "url";
 import { config } from "dotenv";
 import path from "path";
-import { ChatMistralAI } from "@langchain/mistralai";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import fs from "fs";
 import OracleDB from "oracledb";
@@ -19,17 +18,15 @@ export const db_description_documento = fs.readFileSync(
   path.join(__dirname, "../../data/esquemas/w_documentos.sql"),
   "utf8"
 );
+export const db_description_usuarios = fs.readFileSync(
+  path.join(__dirname, "../../data/esquemas/w_usuarios.sql"),
+  "utf8"
+);
 
 /*export const db_description = fs.readFileSync(
   path.join(__dirname, "../../esquemas.sql"),
   "utf8"
 );*/
-
-export const llm = new ChatMistralAI({
-  model: process.env.LLM_NAME || "mistral-medium-latest",
-  maxRetries: 2,
-  temperature: 0,
-});
 
 export const llmGoogle = new ChatGoogleGenerativeAI({
   model: "gemini-2.5-pro",
