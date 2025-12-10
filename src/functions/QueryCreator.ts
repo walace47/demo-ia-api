@@ -2,7 +2,6 @@ import { z } from "zod";
 import { DB_CONFIG, queryPromp } from "../config/config.js";
 import { ChatMessage } from "models/ChatHistory.js";
 import { BaseMessageLike } from "@langchain/core/messages.js";
-import { ChatMistralAI } from "@langchain/mistralai";
 import OracleDB from "oracledb";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 
@@ -72,7 +71,7 @@ export async function queryCreator(
  * @throws Will throw an error if the query execution or connection closure fails.
  */
 
-async function queryOracleDB(query: string, params: any[] = []) {
+export async function queryOracleDB(query: string, params: any[] = []) {
   let connection: OracleDB.Connection | undefined;
 
   try {
@@ -83,6 +82,7 @@ async function queryOracleDB(query: string, params: any[] = []) {
     return result.rows;
   } catch (error) {
     console.error("Error ejecutando la consulta:", error);
+    throw error;
   } finally {
     if (connection) {
       try {

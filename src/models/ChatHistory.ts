@@ -179,7 +179,11 @@ export class ChatHistory {
 
   private restaurarMensajeUsuario(messages: ChatMessageSaveData[]) {
     for (const msg of messages) {
-      const room: Room = this.joinRoom(msg.roomid, msg.username, msg.module);
+      const room: Room = this.joinRoom(
+        msg.roomid || "",
+        msg.username,
+        msg.module || ""
+      );
       if (room.history.length == 0) room.reference = msg.referenciaroom;
       msg.creationDate = msg.creationdateroom;
       room.history.push({

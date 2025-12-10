@@ -2,9 +2,11 @@ import { pool } from "../db/postgres.js";
 import { ChatHistory, ChatMessage } from "../models/ChatHistory.js";
 
 export interface ChatMessageSaveData extends ChatMessage {
-  roomid: string;
-  referenciaroom: string;
-  creationdateroom: Date;
+  id?: string;
+  query?: string;
+  roomid?: string;
+  referenciaroom?: string;
+  creationdateroom?: Date;
 }
 // Guardar un mensaje en la base de datos
 export async function saveMessage(message: ChatMessageSaveData): Promise<void> {
@@ -54,4 +56,14 @@ export async function getHistoryByUser(
     [username]
   );
   return res.rows;
+}
+
+// Obtener un mensaje por ID
+export async function getMessageById(
+  id: string
+): Promise<ChatMessageSaveData | null> {
+  const res = await pool.query(`SELECT * FROM chat_history WHERE id = $1`, [
+    id,
+  ]);
+  return res.rows.length > 0 ? res.rows[0] : null;
 }
